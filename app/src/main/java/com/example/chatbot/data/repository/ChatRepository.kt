@@ -4,9 +4,11 @@ import com.example.chatbot.BuildConfig
 import com.example.chatbot.data.model.Content
 import com.example.chatbot.data.model.GeminiRequest
 import com.example.chatbot.data.model.Part
+import com.example.chatbot.data.model.Tool
 import com.example.chatbot.data.remote.RetrofitClient
 import com.example.chatbot.domain.ChatMessage
 import com.example.chatbot.domain.ChatResult
+import com.example.chatbot.domain.GroundingSource
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -26,7 +28,10 @@ class ChatRepository {
             )
         }
 
-        val request = GeminiRequest(contents = contents)
+        val request = GeminiRequest(
+            contents = contents,
+            tools = listOf(Tool())
+        )
 
         var lastError: ChatResult.Error? = null
 
@@ -38,15 +43,28 @@ class ChatRepository {
                     request = request
                 )
 
-                val replyText = response.candidates
-                    ?.firstOrNull()
-                    ?.content
-                    ?.parts
-                    ?.firstOrNull()
-                    ?.text
+                val candidate = response.candidates?.firstOrNull()
+                val replyText = candidate?.content?.parts?.firstOrNull()?.text
 
                 if (replyText != null) {
-                    return ChatResult.Success(replyText)
+                    val searchQueries = candidate.groundingMetadata?.webSearchQueries ?: emptyList()
+                    val sources = candidate.groundingMetadata?.groundingChunks
+                        ?.mapNotNull { chunk ->
+                            val web = chunk.web
+                            if (web?.uri != null) {
+                                GroundingSource(
+                                    title = web.title ?: web.uri,
+                                    uri = web.uri
+                                )
+                            } else null
+                        }
+                        ?: emptyList()
+
+                    return ChatResult.Success(
+                        message = replyText,
+                        searchQueries = searchQueries,
+                        sources = sources
+                    )
                 } else {
                     lastError = ChatResult.Error("No response from the model. Please try again.")
                 }

@@ -32,7 +32,12 @@ class ChatViewModel(
         viewModelScope.launch {
             when (val result = repository.sendMessage(updatedMessages)) {
                 is ChatResult.Success -> {
-                    val botMessage = ChatMessage(text = result.message, isFromUser = false)
+                    val botMessage = ChatMessage(
+                        text = result.message,
+                        isFromUser = false,
+                        searchQueries = result.searchQueries,
+                        sources = result.sources
+                    )
                     _uiState.value = _uiState.value.copy(
                         messages = _uiState.value.messages + botMessage,
                         isLoading = false
