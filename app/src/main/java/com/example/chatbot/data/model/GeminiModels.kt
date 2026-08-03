@@ -4,7 +4,13 @@ import com.google.gson.annotations.SerializedName
 
 data class GeminiRequest(
     val contents: List<Content>,
-    val tools: List<Tool>? = null
+    val tools: List<Tool>? = null,
+    val systemInstruction: Content? = null,
+    val generationConfig: GenerationConfig? = null
+)
+
+data class GenerationConfig(
+    val maxOutputTokens: Int? = null
 )
 
 data class Content(

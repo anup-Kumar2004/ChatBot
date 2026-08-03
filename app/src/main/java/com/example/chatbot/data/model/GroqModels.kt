@@ -4,7 +4,9 @@ import com.google.gson.annotations.SerializedName
 
 data class GroqRequest(
     val model: String,
-    val messages: List<GroqMessage>
+    val messages: List<GroqMessage>,
+    @SerializedName("max_tokens")
+    val maxTokens: Int? = null
 )
 
 data class GroqMessage(
